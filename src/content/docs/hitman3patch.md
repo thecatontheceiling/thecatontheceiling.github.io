@@ -8,11 +8,11 @@ description: Installation guide, download link, and changelog for the HITMAN 3 p
 :::
 
 :::tip[Main download link]
-**https://pixeldrain.com/u/tXStaVrF**
+**https://pixeldrain.com/u/NYbpadYU**
 :::
 
 :::tip[Mirror]
-**<https://mocha.my/share/V7e5RblqvnGXZsL-aU7jnY-BEEImsm5_>**
+**<https://mocha.my/share/G0xmb4lb6-8mnFKeRuiPfKqR_YeLvp4K>**
 :::
 
 Join to get support + pings for new updates: 
