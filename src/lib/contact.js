@@ -72,6 +72,17 @@ function setup(root) {
     if (!root.contains(event.relatedTarget)) select(null);
   });
 
+  // hacky hack for weird mouse hover bug
+  const release = (event) => {
+    if (event.detail === 0) return;
+    const control = event.target.closest('.contact__link, .contact__copy');
+    if (!control) return;
+    control.blur();
+    select(control.closest('.contact__item'));
+  };
+  root.addEventListener('click', release);
+  root.addEventListener('auxclick', release);
+
   if (canCopy) {
     root.addEventListener('click', (event) => {
       const button = event.target.closest('.contact__copy');

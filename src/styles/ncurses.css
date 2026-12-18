@@ -756,11 +756,6 @@ a.external::before {
   translate: calc(var(--drop-x) / -2) calc(var(--drop-y) / -2);
 }
 
-.project:active .project__win {
-  translate: var(--drop-x) var(--drop-y);
-  transition-duration: 40ms;
-}
-
 .project:has(.project__name:focus-visible) .project__win {
   outline: 2px solid var(--link);
   outline-offset: 2px;
