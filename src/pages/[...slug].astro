@@ -14,8 +14,6 @@ const { entry } = Astro.props;
 const { Content, headings } = await render(entry);
 const gradWord = 'Lyssa';
 const gradIndex = entry.id === 'intro' ? entry.data.title.indexOf(gradWord) : -1;
-const legendBefore = gradIndex >= 0 ? entry.data.title.slice(0, gradIndex) : entry.data.title;
-const legendAfter = gradIndex >= 0 ? entry.data.title.slice(gradIndex + gradWord.length) : '';
 const gradLetters = [...gradWord];
 ---
 
@@ -24,7 +22,7 @@ const gradLetters = [...gradWord];
     <h1 class="sr-only">{entry.data.title}</h1>
     <fieldset class="inner markdown">
       {gradIndex >= 0 ? (
-        <legend class="intro-legend">{legendBefore}<span class="eclipse-word" aria-label={gradWord}>{gradLetters.map((ch, i) => (<span class="ch" style={`--i:${i}`} aria-hidden="true">{ch}</span>))}</span>{legendAfter}</legend>
+        <legend class="intro-legend">{entry.data.title.slice(0, gradIndex)}<span class="eclipse-word" aria-label={gradWord}>{gradLetters.map((ch, i) => (<span class="ch" style={`--i:${i}`} aria-hidden="true">{ch}</span>))}</span>{entry.data.title.slice(gradIndex + gradWord.length)}</legend>
       ) : (
         <legend>{entry.data.title}</legend>
       )}

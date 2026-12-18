@@ -15,7 +15,6 @@ export async function getStaticPaths() {
 }
 
 const { label, posts } = Astro.props;
-const fmt = (d) => d.toISOString().slice(0, 10);
 ---
 
 <Base title={`Posts tagged "${label}"`}>
@@ -29,7 +28,7 @@ const fmt = (d) => d.toISOString().slice(0, 10);
         {posts.map((post) => (
           <li class="entry">
             <h2><a href={`/blog/${post.id}`}>{post.data.title}</a></h2>
-            <p class="meta"><time datetime={post.data.date.toISOString()}>{fmt(post.data.date)}</time></p>
+            <p class="meta"><time datetime={post.data.date.toISOString()}>{post.data.date.toISOString().slice(0, 10)}</time></p>
             {post.data.description && <p>{post.data.description}</p>}
           </li>
         ))}

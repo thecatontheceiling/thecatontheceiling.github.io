@@ -92,7 +92,7 @@ function measure() {
   };
 }
 
-const isFlex = (display) => display === 'flex' || display === 'grid' || display === 'inline-flex' || display === 'inline-grid';
+const isFlex = (display) => ['flex', 'grid', 'inline-flex', 'inline-grid'].includes(display);
 const isBlock = (display) => display === 'block' || display === 'flow-root' || display === 'list-item' || display === 'flex' || display === 'grid';
 
 // Page cloning
@@ -181,9 +181,8 @@ function clonePage(trigger) {
       //             to place other boxes. An empty box has no text baseline and no content, and it
       //             moves them.
       const parentStyle = a.parentElement ? getComputedStyle(a.parentElement) : null;
-      const parent = parentStyle ? parentStyle.display : '';
       const out = style.position === 'absolute' || style.position === 'fixed';
-      const item = isFlex(parent) && !out;
+      const item = isFlex(parentStyle?.display) && !out;
       const clips = (axis) => axis !== 'visible' && axis !== 'clip';
       const subgrid = (s) => s && /subgrid/.test(s.gridTemplateColumns + s.gridTemplateRows);
       const baseline = item && (/baseline/.test(parentStyle.alignItems) || /baseline/.test(style.alignSelf));
@@ -439,20 +438,14 @@ function play(plan, view, rise, hurried) {
         p.el.style.willChange = 'transform';
       }
       // `x` is the sideways shake and `y` is the fall. `snap` puts both on whole device pixels.
-      let x = 0;
-      let y;
-      if (rise) {
-        y = snap((rowsAt(t) - rows) * view.lh, view.dpr);
-      } else {
-        // Shudder (t < 0): the slice jumps between two sideways positions. `(t + SHUDDER_MS) / SHUDDER_FLIP_MS`
-        // is the number of 35 ms steps since the shudder began: 0, 1, 2, 3. An even step gives -1 and an
-        // odd step gives +1. `sign` (-1 or 1) makes neighbors move in opposite directions.
-        //
-        // Example for a slice with `sign` 1: x = -2 px for t from -140 to -106, +2 px for -105 to -71,
-        // -2 px for -70 to -36, and +2 px for -35 to -1.
-        if (t < 0) x = snap((Math.floor((t + SHUDDER_MS) / SHUDDER_FLIP_MS) & 1 ? 1 : -1) * p.sign * SHUDDER_PX, view.dpr);
-        y = snap(rowsAt(t) * view.lh, view.dpr);
-      }
+      // Shudder (t < 0): the slice jumps between two sideways positions. `(t + SHUDDER_MS) / SHUDDER_FLIP_MS`
+      // is the number of 35 ms steps since the shudder began: 0, 1, 2, 3. An even step gives -1 and an
+      // odd step gives +1. `sign` (-1 or 1) makes neighbors move in opposite directions.
+      //
+      // Example for a slice with `sign` 1: x = -2 px for t from -140 to -106, +2 px for -105 to -71,
+      // -2 px for -70 to -36, and +2 px for -35 to -1.
+      const x = !rise && t < 0 ? snap((Math.floor((t + SHUDDER_MS) / SHUDDER_FLIP_MS) & 1 ? 1 : -1) * p.sign * SHUDDER_PX, view.dpr) : 0;
+      const y = snap((rise ? rowsAt(t) - rows : rowsAt(t)) * view.lh, view.dpr);
       // Hide slices under the screen once they're finished.
       if (t >= FALL_MS) {
         p.done = true;
@@ -588,7 +581,7 @@ export function initMelt() {
       settle();
       return;
     }
-    // The page is mow off the screen. It stays hidden until the rise.
+    // The page is now off the screen. It stays hidden until the rise.
     phase = 'gone';
     html.dataset.melt = 'gone';
     // The first fall creates the bar and later falls can reuse it.

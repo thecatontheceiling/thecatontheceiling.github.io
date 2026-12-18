@@ -107,8 +107,7 @@ function renderField(ctx, W, H, bw, bh, geo) {
   const freq = (TAU * 2.2) / span;
   const rimW = 5 * scale;
   const radius2 = radius * radius;
-  const tbl = haloTable(scale);
-  const { t1, t2, k: tk } = tbl;
+  const { n: tn, t1, t2, k: tk } = haloTable(scale);
 
   const f0 = C.field[0], f1 = C.field[1], f2 = C.field[2];
   const d0 = C.shadow[0] - f0, d1 = C.shadow[1] - f1, d2 = C.shadow[2] - f2;
@@ -152,7 +151,7 @@ function renderField(ctx, W, H, bw, bh, geo) {
           b = hi[2] * gl;
         } else {
           const j = (rim * TABLE_STEP) | 0;
-          if (j < tbl.n) {
+          if (j < tn) {
             const roll = hash2(bx + 57, by + 131);
             const band = roll < t1[j] ? hi : roll < t2[j] ? lk : ac;
             const kk = tk[j];
@@ -284,7 +283,7 @@ function buildSparks(geo, W, H, bw, bh, tick) {
   if (!(span > 0)) return [];
   const scale = geo.scale;
   const rimW = 5 * scale;
-  const buckets = new Map();
+  const buckets = [];
   for (let i = 0; i < HALO_PROBES; i++) {
     const theta = geo.thetaMin + hash2(i * 3 + 1, tick * 7 + 11) * span;
     const depth = -Math.log(1 - hash2(i * 5 + 2, tick * 13 + 101) * 0.993) * 120 * scale;
@@ -303,15 +302,15 @@ function buildSparks(geo, W, H, bw, bh, tick) {
     const lvl = level(Math.min(1, total * 1.6));
     if (lvl === 0) continue;
     const key = ci * (NA + 1) + lvl;
-    let b = buckets.get(key);
-    if (!b) buckets.set(key, (b = []));
-    b.push(((x / W) * bw) | 0, ((y / H) * bh) | 0);
+    if (!buckets[key]) buckets[key] = [];
+    buckets[key].push(((x / W) * bw) | 0, ((y / H) * bh) | 0);
   }
-  return [...buckets.keys()].sort((a, b) => a - b).map((key) => ({
-    ci: (key / (NA + 1)) | 0,
-    alpha: (key % (NA + 1)) / NA,
-    xy: Int16Array.from(buckets.get(key)),
-  }));
+  const out = [];
+  for (let key = 0; key < buckets.length; key++) {
+    const xy = buckets[key];
+    if (xy) out.push({ ci: (key / (NA + 1)) | 0, alpha: (key % (NA + 1)) / NA, xy: Int16Array.from(xy) });
+  }
+  return out;
 }
 
 function drawSparks(ctx, entries) {
@@ -448,9 +447,8 @@ function drawGlint(batch, geo, W, kx, ky, frame) {
     const lat = (h1 + h2 - 1) * 2 * 70 * s;
     const depth = -Math.log(1 - h3 * 0.99) * 34 * s;
     const mix = depth / (depth + 40 * s);
-    const roll = h4;
     const near = Math.hypot(lat * 0.5, depth) / (50 * s);
-    const ci = near < 0.5 && roll > 0.3 ? WHITE : roll > mix * 0.45 ? PANEL : roll < mix * 0.2 ? ACCENT : LINK;
+    const ci = near < 0.5 && h4 > 0.3 ? WHITE : h4 > mix * 0.45 ? PANEL : h4 < mix * 0.2 ? ACCENT : LINK;
     const px = gx + tx * lat + nx * (depth + 3 * s);
     const py = gy + ty * lat + ny * (depth + 3 * s);
     const big = h1 < 0.05 ? 2 : 1;
@@ -485,40 +483,36 @@ export function initEclipse() {
   let last = 0;
   let frame = 0;
 
-  function paint(tickVal, frameVal) {
+  function paint() {
     sctx.clearRect(0, 0, bw, bh);
     const kx = bw / W;
     const ky = bh / H;
-    drawSparks(sctx, buildSparks(geo, W, H, bw, bh, tickVal));
-    drawStars(batch, stars, geo, kx, ky, maxDepth, frameVal);
-    drawGlint(batch, geo, W, kx, ky, frameVal);
+    drawSparks(sctx, buildSparks(geo, W, H, bw, bh, Math.floor(frame)));
+    drawStars(batch, stars, geo, kx, ky, maxDepth, frame);
+    drawGlint(batch, geo, W, kx, ky, frame);
     batch.flush();
   }
 
   function viewportSize() {
-    const w = root.clientWidth || window.innerWidth;
-    const h = root.clientHeight || window.innerHeight;
-    return { vw: w, vh: h };
+    return [root.clientWidth || window.innerWidth, root.clientHeight || window.innerHeight];
   }
 
   function layout() {
-    const { vw, vh } = viewportSize();
-    W = vw;
-    H = vh;
+    [W, H] = viewportSize();
     const q = Math.min(1, Math.max(0.5, Math.sqrt(PIXEL_BUDGET / Math.max(1, W * H))));
     bw = Math.max(2, Math.round((W * q) / 2));
     bh = Math.max(2, Math.round((H * q) / 2));
-    field.width = bw;
-    layer.width = bw;
-    field.height = bh;
-    layer.height = bh;
+    for (const c of [field, layer]) {
+      c.width = bw;
+      c.height = bh;
+    }
     geo = eclipseGeometry(W, H);
     maxDepth = Math.min(600 * geo.scale, geo.radius * 0.3);
     renderField(fctx, W, H, bw, bh, geo);
     stars = buildStars(geo, W, H, maxDepth);
     frame = 0;
     last = 0;
-    paint(0, 0);
+    paint();
   }
 
   function tick(now) {
@@ -528,13 +522,13 @@ export function initEclipse() {
     if (dt < PAINT_MS) return;
     last = now;
     frame += Math.min(100, dt) / 16.667;
-    paint(Math.floor(frame), frame);
+    paint();
   }
 
   let timer = 0;
 
   function maybeLayout() {
-    const { vw, vh } = viewportSize();
+    const [vw, vh] = viewportSize();
     if (Math.abs(vw - W) < 1 && Math.abs(vh - H) < 1) return;
     layout();
   }

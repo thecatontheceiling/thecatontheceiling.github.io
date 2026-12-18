@@ -12,7 +12,6 @@ function setup(root) {
   const pos = root.querySelector('.contact__pos');
   const live = root.querySelector('[data-contact-live]');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const canCopy = typeof navigator.clipboard?.writeText === 'function';
   const idle = statusText.textContent;
 
   let selected = null;
@@ -83,7 +82,7 @@ function setup(root) {
   root.addEventListener('click', release);
   root.addEventListener('auxclick', release);
 
-  if (canCopy) {
+  if (typeof navigator.clipboard?.writeText === 'function') {
     root.addEventListener('click', (event) => {
       const button = event.target.closest('.contact__copy');
       if (button) copy(button.closest('.contact__item'));

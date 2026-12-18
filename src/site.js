@@ -23,7 +23,7 @@ const hitmanLinks = [
   { label: 'Patch Guide', href: '/hitman3patchguide' },
 ];
 
-export const menubar = [...pageLinks];
+export const menubar = pageLinks;
 
 export const embedLinks = pageLinks.filter((link) => link.href !== '/');
 
@@ -58,7 +58,7 @@ export function tagHref(id) {
 }
 
 export const footer = [
-  { title: 'Navigate', items: [...menubar] },
+  { title: 'Navigate', items: menubar },
   { title: 'Projects', items: projects },
   { title: 'Contact', items: [
     { label: 'thecatinyourceiling@duck.com', href: 'mailto:thecatinyourceiling@duck.com', icon: 'email' },

@@ -17,14 +17,17 @@ const embedJson = serializeComponentEmbed(
     description: pageDescription,
     url: canonical.href,
     subtext: subtext ? `${site.title} · ${subtext}` : site.title,
-    image: { url: embedImage.url, alt: embedImage.alt },
+    image: embedImage,
     buttons: embedLinks.map((link) => ({ label: link.label, url: new URL(link.href, Astro.site).href })),
     accentColor: site.themeColor,
   }),
   title,
 );
 const pageTitle = title === site.title ? title : `${title} | ${site.title}`;
-const isCurrent = (href) => href === path || (href !== '/' && path.startsWith(`${href}/`));
+const ariaCurrent = (href) => {
+  const current = href === path || (href !== '/' && path.startsWith(`${href}/`));
+  return current ? 'page' : null;
+};
 const recentPosts = (await getCollection('blog')).sort((a, b) => b.data.date - a.data.date).slice(0, 5);
 const recent = { title: 'Recent articles', items: recentPosts.map((p) => ({ label: p.data.title, href: `/blog/${p.id}` })) };
 const groups = [...menus.slice(0, 2), ...(recentPosts.length > 0 ? [recent] : []), ...menus.slice(2)];
@@ -85,7 +88,7 @@ const widgets = !['/donate', '/hitman3patch'].includes(path);
           <span>{site.title}</span>
         </a>
           {menubar.map((item) => (
-            <a href={item.href} {...externalAttrs(item.href, false)} aria-current={isCurrent(item.href) ? 'page' : null}>{item.label}</a>
+            <a href={item.href} {...externalAttrs(item.href, false)} aria-current={ariaCurrent(item.href)}>{item.label}</a>
           ))}
       </nav>
     </div>
@@ -99,7 +102,7 @@ const widgets = !['/donate', '/hitman3patch'].includes(path);
               <ul>
                 {group.items.map((item) => (
                   <li>
-                    <a href={item.href} {...externalAttrs(item.href)} aria-current={isCurrent(item.href) ? 'page' : null}>{item.label}</a>
+                    <a href={item.href} {...externalAttrs(item.href)} aria-current={ariaCurrent(item.href)}>{item.label}</a>
                   </li>
                 ))}
               </ul>

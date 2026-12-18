@@ -11,7 +11,7 @@ const LINK_STYLE = 5;
 // Limit enforced by Discord.
 const MAX_PAYLOAD_BYTES = 3000;
 
-export function escapeMarkdown(text) {
+function escapeMarkdown(text) {
   return text.replace(/[\\*_~|`[\]()<>#]/g, '\\$&');
 }
 

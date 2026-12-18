@@ -18,8 +18,8 @@ export default defineMdastPlugin({
     return { type: 'html', value: updated };
   },
   image(node, ctx) {
-    const data = node.data || {};
-    const hProperties = { ...(data.hProperties || {}), loading: 'lazy', decoding: 'async' };
+    const data = node.data;
+    const hProperties = { ...data?.hProperties, loading: 'lazy', decoding: 'async' };
     ctx.setProperty(node, 'data', { ...data, hProperties });
   },
 });
